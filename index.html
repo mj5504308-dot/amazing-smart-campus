@@ -18,7 +18,8 @@
       --danger: #dc2626;
       --success: #16a34a;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
 
     header {
@@ -28,27 +29,32 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
     }
-    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.2px; }
-    .brand p { font-size: 0.8rem; color: #dbeafe; margin-top: 2px; }
 
-    .container { max-width: 960px; width: 100%; margin: 1.5rem auto; padding: 0 1rem; flex: 1; }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 0.8rem; opacity: 0.85; margin-top: 0.15rem; }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 1.5rem;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
       margin-bottom: 1.25rem;
     }
-    .hero {
-      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      color: #fff;
-      border: none;
-    }
-    .hero h2 { font-size: 1.4rem; margin-bottom: 0.4rem; }
-    .hero p { color: #e2e8f0; font-size: 0.95rem; line-height: 1.5; }
+
+    .auth-card { max-width: 420px; margin: 2rem auto; }
     .badge {
       display: inline-block;
       background: var(--accent);
@@ -86,7 +92,194 @@
     }
     .btn:hover { opacity: 0.92; }
     .btn-primary { background: var(--primary); color: #fff; width: 100%; }
-    .btn-outline { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 0.45rem 0.85rem; font-size: 0.82rem; }
+    .btn-outline { background: rgba(255, 255, 255, 0.15); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); padding: 0.45rem 0.85rem; font-size: 0.85rem; }
 
-    .status { font-size: 0.88rem; margin-top: 0.75rem; padding: 0.65rem 0.85rem; border-radius:
-    
+    .status { font-size: 0.88rem; margin-top: 0.75rem; padding: 0.65rem 0.85rem; border-radius: 8px; display: none; }
+    .status.error { display: block; background: #fee2e2; color: var(--danger); }
+    .status.success { display: block; background: #dcfce7; color: var(--success); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .stat-box {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+    .stat-box h3 { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem; }
+    .stat-box p { font-size: 1.1rem; font-weight: 700; color: var(--primary-dark); }
+
+    .hidden { display: none !important; }
+
+    footer {
+      text-align: center;
+      padding: 1.25rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: #fff;
+      margin-top: auto;
+    }
+    footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Amazing International School</h1>
+      <p>Smart Campus Portal &bull; Head of School: Mr. Are Daniel</p>
+    </div>
+    <button id="logoutBtn" class="btn btn-outline hidden">Sign Out</button>
+  </header>
+
+  <main>
+    <!-- Login View -->
+    <section id="authSection" class="card auth-card">
+      <span class="badge">Portal Access</span>
+      <h2 style="font-size: 1.25rem; margin-bottom: 0.35rem;">Welcome Back</h2>
+      <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 1.25rem;">
+        Sign in with your Admin, Staff, or Parent account.
+      </p>
+
+      <form id="loginForm">
+        <label for="email">Email Address</label>
+        <input id="email" type="email" placeholder="vickyaare@gmail.com" required />
+
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="Enter your password" required />
+
+        <button type="submit" class="btn btn-primary" id="loginBtn">Sign In</button>
+      </form>
+
+      <div id="authStatus" class="status"></div>
+    </section>
+
+    <!-- Dashboard View -->
+    <section id="dashboardSection" class="hidden">
+      <div class="card">
+        <span id="roleBadge" class="badge">Loading...</span>
+        <h2 id="welcomeHeading" style="font-size: 1.35rem; margin-bottom: 0.25rem;">Smart Campus Dashboard</h2>
+        <p id="userEmail" style="font-size: 0.9rem; color: var(--muted);"></p>
+
+        <div class="grid">
+          <div class="stat-box">
+            <h3>Head of School</h3>
+            <p>Mr. Are Daniel</p>
+          </div>
+          <div class="stat-box">
+            <h3>Access Level</h3>
+            <p id="roleDisplay">—</p>
+          </div>
+          <div class="stat-box">
+            <h3>School Contact</h3>
+            <p style="font-size: 0.95rem;">vickyaare@gmail.com</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="rolePanel" class="card">
+        <h3 style="margin-bottom: 0.5rem;">Quick Actions</h3>
+        <p id="roleDescription" style="font-size: 0.92rem; color: var(--muted); line-height: 1.5;"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2026 Amazing International School &bull; Head of School: <strong>Mr. Are Daniel</strong> &bull;
+    <a href="mailto:vickyaare@gmail.com">vickyaare@gmail.com</a>
+  </footer>
+
+  <script>
+    const SUPABASE_URL = 'https://akxsprtzlgvavqyvgvsv.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_DvWZAyLjTjHqGqLQmWmDdg_uiEg4Y_S';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const authSection = document.getElementById('authSection');
+    const dashboardSection = document.getElementById('dashboardSection');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const loginForm = document.getElementById('loginForm');
+    const loginBtn = document.getElementById('loginBtn');
+    const authStatus = document.getElementById('authStatus');
+
+    function showStatus(msg, type = 'error') {
+      authStatus.textContent = msg;
+      authStatus.className = 'status ' + type;
+    }
+
+    async function loadUserProfile(user) {
+      let role = 'parent';
+      try {
+        const { data } = await sb
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .single();
+        if (data && data.role) role = data.role.toLowerCase();
+      } catch (err) {
+        if (user.id === '18acfd8a-50be-4295-832b-fd0f9338c111') role = 'admin';
+      }
+
+      document.getElementById('roleBadge').textContent = role.toUpperCase() + ' PORTAL';
+      document.getElementById('roleDisplay').textContent = role.charAt(0).toUpperCase() + role.slice(1);
+      document.getElementById('userEmail').textContent = 'Signed in as: ' + user.email;
+
+      const roleDesc = document.getElementById('roleDescription');
+      if (role === 'admin') {
+        roleDesc.textContent = 'You have full administrator access to manage school settings, staff records, student enrollment, and announcements for Amazing International School.';
+      } else if (role === 'staff') {
+        roleDesc.textContent = 'You have staff access to view classes, attendance, and academic updates.';
+      } else {
+        roleDesc.textContent = 'You have parent access to view school announcements, schedules, and student progress updates.';
+      }
+
+      authSection.classList.add('hidden');
+      dashboardSection.classList.remove('hidden');
+      logoutBtn.classList.remove('hidden');
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authStatus.className = 'status';
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Signing in...';
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Sign In';
+
+      if (error) {
+        showStatus(error.message, 'error');
+        return;
+      }
+
+      if (data.user) {
+        await loadUserProfile(data.user);
+      }
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      await sb.auth.signOut();
+      dashboardSection.classList.add('hidden');
+      logoutBtn.classList.add('hidden');
+      authSection.classList.remove('hidden');
+      loginForm.reset();
+    });
+
+    // Check existing session on load
+    sb.auth.getSession().then(({ data: { session } }) => {
+      if (session && session.user) {
+        loadUserProfile(session.user);
+      }
+    });
+  </script>
+</body>
+</html>
