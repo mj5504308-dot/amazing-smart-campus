@@ -1,0 +1,280 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard | Amazing Learning Hub</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#17233b}
+header{background:#142b55;color:white;padding:22px}
+header h1{margin:0;font-size:22px}
+header p{margin:7px 0 0;color:#d5e3ff}
+main{max-width:1000px;margin:28px auto;padding:0 16px}
+.card{background:white;border-radius:14px;padding:22px;margin-bottom:20px;box-shadow:0 3px 15px #17233b12}
+h2{font-size:19px;margin-top:0}
+input,select{width:100%;padding:13px;margin:8px 0 15px;border:1px solid #ccd5e2;border-radius:8px;font-size:15px}
+button{border:0;border-radius:8px;padding:12px 18px;background:#1859b7;color:white;font-weight:bold;font-size:14px;cursor:pointer}
+button:disabled{opacity:.6}
+.secondary{background:#e8eef8;color:#17345f}
+.logout{background:#a83232}
+.hidden{display:none}
+.notice{padding:12px;border-radius:8px;background:#fff5d9;color:#674900;margin-bottom:16px;font-size:13px}
+.message{margin-top:12px;font-size:14px}
+.success{color:#14733a}
+.error{color:#b42318}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #e6eaf0}
+th{color:#52627b}
+.table-wrap{overflow-x:auto}
+.codebox{background:#edf5ff;border:1px dashed #3875c8;padding:15px;border-radius:9px;margin-top:15px;overflow-wrap:anywhere}
+.codebox strong{font-size:20px;letter-spacing:1px}
+.small{font-size:12px;color:#64748b}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:600px){main{margin-top:16px}.card{padding:17px}table{min-width:500px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Amazing Learning Hub</h1>
+  <p>School Administrator Dashboard</p>
+</header>
+
+<main>
+  <div class="notice">
+    Administrator access only. This dashboard is currently a staging version.
+    Do not enter real student information until security testing is complete.
+  </div>
+
+  <section class="card" id="loginPanel">
+    <h2>Administrator Login</h2>
+    <form id="loginForm">
+      <label>Email address</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label>Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button id="loginButton" type="submit">Log In</button>
+    </form>
+    <div id="loginMessage" class="message"></div>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="card topline">
+      <div>
+        <h2>Welcome, Administrator</h2>
+        <div id="adminEmail" class="small"></div>
+      </div>
+      <button class="logout" id="logoutButton">Log Out</button>
+    </div>
+
+    <div class="card">
+      <h2>Register a Student</h2>
+      <form id="studentForm">
+        <label>Student full name</label>
+        <input id="studentName" type="text" minlength="2" maxlength="100" required>
+        <label>Student class</label>
+        <select id="studentClass" required>
+          <option value="">Choose class</option>
+          <option>JSS1</option>
+          <option>JSS2</option>
+          <option>JSS3</option>
+          <option>SS1</option>
+          <option>SS2</option>
+          <option>SS3</option>
+        </select>
+        <button id="createButton" type="submit">Create Student Account</button>
+      </form>
+      <div id="studentMessage" class="message"></div>
+      <div id="newCode" class="codebox hidden">
+        <p><strong>New student access code</strong></p>
+        <strong id="codeValue"></strong>
+        <p class="small">Copy this code and give it to the intended student securely. It will not be displayed again.</p>
+        <button type="button" class="secondary" id="copyCode">Copy Access Code</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="topline">
+        <h2>Student Accounts</h2>
+        <button class="secondary" id="refreshButton">Refresh List</button>
+      </div>
+      <div id="listMessage" class="message"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Class</th>
+              <th>Account status</th>
+            </tr>
+          </thead>
+          <tbody id="studentRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const API = "https://amazing-learning-api.mj5504308.workers.dev";
+let adminToken = sessionStorage.getItem("amazing_admin_token") || "";
+
+async function api(path, options = {}) {
+  const headers = {
+    "Content-Type": "application/json",
+    ...(adminToken ? {"Authorization": "Bearer " + adminToken} : {}),
+    ...(options.headers || {})
+  };
+
+  const response = await fetch(API + path, {...options, headers});
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("The server returned an unreadable response.");
+  }
+  if (!response.ok || data.success === false) {
+    throw new Error(data.message || "Request failed.");
+  }
+  return data;
+}
+
+function showMessage(id, message, good = false) {
+  const el = document.getElementById(id);
+  el.textContent = message;
+  el.className = "message " + (good ? "success" : "error");
+}
+
+function showDashboard(email) {
+  document.getElementById("loginPanel").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("adminEmail").textContent = email || "Administrator";
+  loadStudents();
+}
+
+function logout() {
+  const token = adminToken;
+  adminToken = "";
+  sessionStorage.removeItem("amazing_admin_token");
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("loginPanel").classList.remove("hidden");
+  document.getElementById("password").value = "";
+  if (token) {
+    fetch(API + "/api/admin/logout", {
+      method: "POST",
+      headers: {"Authorization": "Bearer " + token}
+    }).catch(() => {});
+  }
+}
+
+document.getElementById("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("loginButton");
+  button.disabled = true;
+  showMessage("loginMessage", "Signing in...", true);
+
+  try {
+    const data = await api("/api/admin/login", {
+      method: "POST",
+      body: JSON.stringify({
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value
+      })
+    });
+
+    adminToken = data.token;
+    sessionStorage.setItem("amazing_admin_token", adminToken);
+    showDashboard(data.admin.email);
+    showMessage("loginMessage", "", true);
+  } catch (error) {
+    showMessage("loginMessage", error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function loadStudents() {
+  showMessage("listMessage", "Loading student accounts...", true);
+  try {
+    const data = await api("/api/admin/students");
+    const rows = document.getElementById("studentRows");
+    rows.replaceChildren();
+
+    for (const student of data.students) {
+      const tr = document.createElement("tr");
+      const name = document.createElement("td");
+      const cls = document.createElement("td");
+      const status = document.createElement("td");
+
+      name.textContent = student.full_name;
+      cls.textContent = student.class_level;
+      status.textContent = student.active ? "Active" : "Inactive";
+
+      tr.append(name, cls, status);
+      rows.appendChild(tr);
+    }
+
+    showMessage("listMessage", data.students.length + " student account(s) found.", true);
+  } catch (error) {
+    showMessage("listMessage", error.message);
+    if (error.message.toLowerCase().includes("log in")) logout();
+  }
+}
+
+document.getElementById("studentForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("createButton");
+  button.disabled = true;
+  document.getElementById("newCode").classList.add("hidden");
+  showMessage("studentMessage", "Creating student account...", true);
+
+  try {
+    const data = await api("/api/admin/students", {
+      method: "POST",
+      body: JSON.stringify({
+        fullName: document.getElementById("studentName").value.trim(),
+        classLevel: document.getElementById("studentClass").value
+      })
+    });
+
+    document.getElementById("codeValue").textContent = data.accessCode;
+    document.getElementById("newCode").classList.remove("hidden");
+    document.getElementById("studentForm").reset();
+    showMessage("studentMessage", "Student account created successfully.", true);
+    loadStudents();
+  } catch (error) {
+    showMessage("studentMessage", error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("copyCode").addEventListener("click", async () => {
+  const code = document.getElementById("codeValue").textContent;
+  try {
+    await navigator.clipboard.writeText(code);
+    showMessage("studentMessage", "Access code copied.", true);
+  } catch {
+    showMessage("studentMessage", "Please select and copy the code manually.");
+  }
+});
+
+document.getElementById("refreshButton").addEventListener("click", loadStudents);
+document.getElementById("logoutButton").addEventListener("click", logout);
+
+async function restoreSession() {
+  if (!adminToken) return;
+  try {
+    const data = await api("/api/admin/me");
+    showDashboard(data.admin.email);
+  } catch {
+    sessionStorage.removeItem("amazing_admin_token");
+    adminToken = "";
+  }
+}
+
+restoreSession();
+</script>
+</body>
+</html>
