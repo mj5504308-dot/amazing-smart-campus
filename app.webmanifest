@@ -1,0 +1,19 @@
+{
+  "id": "./app.html",
+  "name": "Amazing School Connect",
+  "short_name": "Amazing Connect",
+  "description": "The school community app for Amazing International School.",
+  "start_url": "./app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#09285b",
+  "icons": [
+    {
+      "src": "./app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
