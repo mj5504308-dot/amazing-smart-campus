@@ -219,6 +219,8 @@ declare
   v_subject_id uuid;
   v_term_id uuid;
   v_count integer;
+  v_subject_count integer;
+  v_term_count integer;
   v_score integer;
   v_feedback jsonb;
   v_attempt_id uuid;
@@ -239,19 +241,20 @@ begin
   if exists(select 1 from unnest(p_answers) a where a < 0 or a > 3) then
     raise exception 'Invalid answer selection';
   end if;
-  select c.subject_id,c.term_id,count(*),
+  select count(*),count(distinct c.subject_id),count(distinct c.term_id),
+    (array_agg(c.subject_id))[1],(array_agg(c.term_id))[1],
     count(*) filter (where k.answer_index = a.answer_value),
     jsonb_agg(jsonb_build_object(
       'content_id',c.id,'correct_answer',k.answer_index,
       'explanation',coalesce(k.explanation,'')
     ) order by a.ord)
-  into v_subject_id,v_term_id,v_count,v_score,v_feedback
+  into v_count,v_subject_count,v_term_count,v_subject_id,v_term_id,v_score,v_feedback
   from unnest(p_content_ids,p_answers) with ordinality a(content_id,answer_value,ord)
   join public.learning_content c on c.id = a.content_id
   join public.learning_content_answer_keys k on k.content_id = c.id
   where c.status = 'published' and c.content_type = 'mcq' and c.class_id = v_class_id;
-  if v_count <> cardinality(p_content_ids) then
-    raise exception 'Some questions are unavailable or not published for your class';
+  if v_count <> cardinality(p_content_ids) or v_subject_count <> 1 or v_term_count <> 1 then
+    raise exception 'Questions must all be published for your class, subject and term';
   end if;
   insert into public.practice_attempts(student_user_id,class_id,subject_id,term_id,question_count,score,answers)
   values(auth.uid(),v_class_id,v_subject_id,v_term_id,v_count,v_score,
