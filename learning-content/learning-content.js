@@ -9,15 +9,13 @@
   const setBusy = (form,busy) => { const b=form.querySelector('button[type="submit"]'); if(b)b.disabled=busy; };
   const active = () => !!(client() && profile() && profile().is_active);
   async function lookupIds(className,subjectName,termName){
-    const c=client();
-    const [cl,su,te]=await Promise.all([
-      c.from("school_classes").select("id,name").eq("name",className).eq("is_active",true).maybeSingle(),
-      c.from("subjects").select("id,name").ilike("name",subjectName).eq("is_active",true).maybeSingle(),
-      c.from("academic_terms").select("id,name,academic_year").eq("name",termName).eq("is_active",true).maybeSingle()
-    ]);
-    if(cl.error||su.error||te.error)throw new Error("Could not look up the class, subject or active term. Ask the administrator to check the school setup.");
-    if(!cl.data||!su.data||!te.data)throw new Error("This class, subject or active academic term has not been set up yet.");
-    return {class_id:cl.data.id,subject_id:su.data.id,term_id:te.data.id};
+    const {data,error}=await client().rpc("resolve_teacher_learning_ids",{
+      p_class_name:className,p_subject_name:subjectName,p_term_name:termName
+    });
+    if(error)throw new Error("School lookup failed: "+error.message);
+    const row=Array.isArray(data)?data[0]:data;
+    if(!row)throw new Error("This teacher account is not assigned to the selected class, subject and active term. Ask the administrator to check the teacher assignments.");
+    return {class_id:row.class_id,subject_id:row.subject_id,term_id:row.term_id};
   }
   async function loadTeacherItems(){
     const c=client(); if(!active()||profile().role!=="teacher")return;
