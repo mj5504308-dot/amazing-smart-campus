@@ -99,10 +99,28 @@
         await loadStudentHistory();
       });
     }
-    $("openStudentQuestionForm")?.addEventListener("click",()=>{const form=$("studentQuestionForm");if(form){form.classList.toggle("hidden");if(!form.classList.contains("hidden"))$("studentQuestionText")?.focus();}});
-    $("refreshStudentQuestionHistory")?.addEventListener("click",loadStudentHistory);
-    $("refreshTeacherQuestionQueue")?.addEventListener("click",loadTeacherQueue);
-    $("refreshAdminStudentQuestionQueue")?.addEventListener("click",loadAdminQueue);
+    const openButton=$("openStudentQuestionForm");
+    if(openButton && !openButton.dataset.wired){
+      openButton.dataset.wired="1";
+      openButton.type="button";
+      openButton.setAttribute("aria-controls","studentQuestionForm");
+      openButton.setAttribute("aria-expanded","false");
+      openButton.onclick=()=>{
+        const questionForm=$("studentQuestionForm");
+        if(!questionForm)return;
+        const willOpen=questionForm.classList.contains("hidden");
+        questionForm.classList.toggle("hidden",!willOpen);
+        openButton.setAttribute("aria-expanded",String(willOpen));
+        openButton.textContent=willOpen?"Close question form":"Ask my subject teacher";
+        if(willOpen)window.setTimeout(()=>$("studentQuestionText")?.focus(),0);
+      };
+    }
+    const historyButton=$("refreshStudentQuestionHistory");
+    if(historyButton && !historyButton.dataset.wired){historyButton.dataset.wired="1";historyButton.onclick=loadStudentHistory;}
+    const teacherButton=$("refreshTeacherQuestionQueue");
+    if(teacherButton && !teacherButton.dataset.wired){teacherButton.dataset.wired="1";teacherButton.onclick=loadTeacherQueue;}
+    const adminButton=$("refreshAdminStudentQuestionQueue");
+    if(adminButton && !adminButton.dataset.wired){adminButton.dataset.wired="1";adminButton.onclick=loadAdminQueue;}
   }
 
   function onSession(){
