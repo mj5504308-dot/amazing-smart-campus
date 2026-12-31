@@ -79,7 +79,10 @@
       if (!selected.length) {
         status.textContent = "No teacher-published " + subject + " materials are currently available to this student account. Please check the selected class or ask your teacher to publish a resource.";
       } else if (!ranked.length) {
-        status.textContent = "I couldn't find a close match in the published " + subject + " materials. Try using key terms from your lesson title, or ask your teacher to add a resource.";
+        status.textContent = "I couldn't find a close match in the published " + subject + " materials. You can send this question to your subject teacher for review.";
+        const askForm = document.getElementById("studentQuestionForm");
+        const askInput = document.getElementById("studentQuestionText");
+        if (askForm && askInput) { askInput.value = question; askForm.classList.remove("hidden"); }
       } else {
         status.textContent = "Found " + ranked.length + " relevant approved resource" + (ranked.length === 1 ? "" : "s") + " for " + className + " · " + subject + ". These are source excerpts, not AI-generated answers.";
         ranked.forEach(entry => results.appendChild(makeResultCard(entry.item, terms)));
