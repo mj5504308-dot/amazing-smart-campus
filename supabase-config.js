@@ -7,6 +7,6 @@
  * This file is public because GitHub Pages serves it to browsers.
  */
 window.SUPABASE_CONFIG = Object.freeze({
-  url: "PASTE_SUPABASE_PROJECT_URL_HERE",
-  anonKey: "PASTE_SUPABASE_PUBLISHABLE_OR_ANON_KEY_HERE"
+  url: https://feimbidywwoxktnmjqly.supabase.co
+  anonKey: sb_publishable_u112oiarZUPTZ0DeTiqlTA_z8u3MY_G
 });
