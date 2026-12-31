@@ -74,30 +74,21 @@
     if(!active()||profile().role!=="admin"){box.replaceChildren(el("p","Sign in as administrator to review submissions.","muted"));return;}
     box.replaceChildren(el("p","Loading submissions…","muted"));
     const c=client();
-    const {data,error}=await c.from("learning_content").select("id,content_type,title,topic,status,created_at,class_id,subject_id,term_id,teacher_user_id").in("status",["submitted","approved"]).order("created_at",{ascending:true}).limit(100);
-    if(error){box.replaceChildren(el("p","Could not load the review queue. Check that the migration has been applied.","muted"));return;}
+    const {data,error}=await c.rpc("get_admin_learning_review_queue");
+    if(error){box.replaceChildren(el("p","Could not load the review queue: "+error.message,"muted"));return;}
     box.innerHTML="";
     if(!data?.length){box.append(el("p","No teacher submissions are waiting for review.","muted"));return;}
-    const ids={classes:[...new Set(data.map(x=>x.class_id))],subjects:[...new Set(data.map(x=>x.subject_id))],terms:[...new Set(data.map(x=>x.term_id))],teachers:[...new Set(data.map(x=>x.teacher_user_id))]};
-    const [cs,su,te,pr]=await Promise.all([
-      c.from("school_classes").select("id,name").in("id",ids.classes),
-      c.from("subjects").select("id,name").in("id",ids.subjects),
-      c.from("academic_terms").select("id,name,academic_year").in("id",ids.terms),
-      c.from("profiles").select("id,full_name").in("id",ids.teachers)
-    ]);
-    const map=arr=>Object.fromEntries((arr||[]).map(x=>[x.id,x]));
-    const cm=map(cs.data),sm=map(su.data),tm=map(te.data),pm=map(pr.data);
     data.forEach(item=>{
       const card=el("article",undefined,"item");
       card.append(el("strong",item.title+" · "+item.topic));
-      card.append(el("p",(item.content_type==="mcq"?"Multiple-choice question":"Lesson note")+" · "+(cm[item.class_id]?.name||"Class")+" · "+(sm[item.subject_id]?.name||"Subject")));
-      card.append(el("p",(tm[item.term_id]?.name||"Term")+" "+(tm[item.term_id]?.academic_year||"")+" · Submitted by "+(pm[item.teacher_user_id]?.full_name||"Teacher")));
+      card.append(el("p",(item.content_type==="mcq"?"Multiple-choice question":"Lesson note")+" · "+(item.class_name||"Class")+" · "+(item.subject_name||"Subject")));
+      card.append(el("p",(item.term_name||"Term")+" "+(item.academic_year||"")+" · Submitted by "+(item.teacher_name||"Teacher")));
       card.append(el("span",item.status.toUpperCase(),"tag"));
       const actions=el("div",undefined,"actions");
       const act=async(decision)=>{
         const comment=decision==="return"?(prompt("Optional feedback for the teacher:")||"Please review and revise."):"";
         const {error}=await c.rpc("review_learning_content",{p_content_id:item.id,p_decision:decision,p_comment:comment});
-        if(error){alert("That review action could not be completed. Check administrator access and database setup.");return;}
+        if(error){alert("That review action could not be completed: "+error.message);return;}
         await adminQueue();
       };
       if(item.status==="submitted"){
