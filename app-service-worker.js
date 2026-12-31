@@ -1,4 +1,4 @@
-const CACHE_NAME = "amazing-school-connect-v29";
+const CACHE_NAME = "amazing-school-connect-v30";
 const APP_FILES = [
   "./app.html",
   "./app.webmanifest",
@@ -17,17 +17,17 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
   const isCode = ["script","style"].includes(event.request.destination);
-  event.respondWith((isCode ? fetch(event.request).then(response => {
-    if (response.ok) {
+  const isManifest = event.request.url.endsWith("/app.webmanifest");
+  const updateCache = response => {
+    if (response && response.ok) {
       const copy = response.clone();
       caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
     }
     return response;
-  }).catch(() => caches.match(event.request)) : caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-    if (response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-    }
-    return response;
-  }))).catch(() => caches.match("./app.html")));
+  };
+  if (isManifest) {
+    event.respondWith(fetch(event.request, { cache: "no-store" }).then(updateCache).catch(() => caches.match(event.request)));
+    return;
+  }
+  event.respondWith((isCode ? fetch(event.request).then(updateCache).catch(() => caches.match(event.request)) : caches.match(event.request).then(cached => cached || fetch(event.request).then(updateCache))).catch(() => caches.match("./app.html")));
 });
