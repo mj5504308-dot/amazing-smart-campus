@@ -25,12 +25,19 @@ begin
     returning id into v_id;
   elsif p_content_type='mcq' then
     if p_answer_index is null or p_answer_index not between 0 and 3
-       or p_options is null or jsonb_typeof(p_options)<>'array'
-       or case when jsonb_typeof(p_options)='array' then jsonb_array_length(p_options)<>4 else true end
-       or p_question is null or length(trim(p_question)) not between 1 and 1000
-       or exists(select 1 from jsonb_array_elements_text(p_options) as opt(value)
-          where length(trim(value)) not between 1 and 300) then
+       or p_options is null or jsonb_typeof(p_options) <> 'array'
+       or p_question is null or length(trim(p_question)) not between 1 and 1000 then
       raise exception 'A question needs four options and one correct answer';
+    end if;
+    if jsonb_array_length(p_options) <> 4 then
+      raise exception 'A question needs exactly four options';
+    end if;
+    if exists (
+      select 1
+      from jsonb_array_elements_text(p_options) as opt(value)
+      where length(trim(value)) not between 1 and 300
+    ) then
+      raise exception 'Each option must contain 1 to 300 characters';
     end if;
     insert into public.learning_content(class_id,subject_id,term_id,content_type,title,topic,question_data,status,teacher_user_id)
     values(p_class_id,p_subject_id,p_term_id,'mcq',trim(p_title),trim(p_topic),
