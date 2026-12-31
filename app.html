@@ -74,7 +74,7 @@ render();
     return;
   }
   try{
-    const response=await fetch(config.url.replace(/\\/$/,"")+"/rest/v1/",{
+    const response=await fetch(config.url.replace(/\/+$/,"")+"/rest/v1/",{
       method:"GET",
       headers:{apikey:config.anonKey,Authorization:"Bearer "+config.anonKey}
     });
