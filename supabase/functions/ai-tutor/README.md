@@ -15,6 +15,9 @@ This folder contains a prepared Supabase Edge Function. It is **not deployed or 
 POST `/functions/v1/ai-tutor` with the signed-in student's bearer token and JSON:
 `{"question":"...","className":"JSS 1","subject":"Mathematics"}`
 
-The function checks the authenticated active Student profile, enforces 10 requests per UTC day atomically, limits question length, does not persist question text, and returns a short age-appropriate answer. Provider and server errors are intentionally not exposed to the student.
+The function checks the authenticated active Student profile, enforces 10 requests per UTC day atomically, limits question length, moderates both the question and answer, does not persist question text in the school database, and returns a short age-appropriate answer. Provider and server errors are intentionally not exposed to the student.
+
+## Important provider-retention limitation
+The Responses API request sets `store: false`, so this function does not request application-state storage for the response. This does **not** disable OpenAI abuse-monitoring logs: current OpenAI documentation says these may include prompts and responses and are generally retained for up to 30 days. For users under 13 or below the applicable age of digital consent, OpenAI's under-18 guidance requires Zero Data Retention before processing their personal data. The school must review the current rules and determine whether this service is suitable for Primary pupils; do not enable AI access for younger pupils until the required retention controls and consent/legal review are complete. Never describe this setup as zero-retention unless the organisation has actually been approved for and configured that control.
 
 **Important:** this scaffold is not a substitute for school review, parental consent where required, provider approval, moderation operations, or legal advice. Do not deploy or activate it until those steps are completed.
