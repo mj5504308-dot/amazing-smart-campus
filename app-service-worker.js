@@ -1,4 +1,4 @@
-const CACHE_NAME = "amazing-school-connect-v27";
+const CACHE_NAME = "amazing-school-connect-v28";
 const APP_FILES = [
   "./app.html",
   "./app.webmanifest",
