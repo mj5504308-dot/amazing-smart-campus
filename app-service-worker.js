@@ -1,11 +1,12 @@
-const CACHE_NAME = "amazing-school-connect-v24";
+const CACHE_NAME = "amazing-school-connect-v25";
 const APP_FILES = [
   "./app.html",
   "./app.webmanifest",
   "./app-icon.svg",
   "./app-icon-192.png",
   "./app-icon-512.png",
-  "./ai-tutor-local.js"
+  "./ai-tutor-local.js",
+  "./student-question-workflow.js"
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting()));
