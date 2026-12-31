@@ -145,7 +145,7 @@ begin
   if not public.is_school_admin() then
     raise exception 'Administrator permission required';
   end if;
-  if p_decision not in ('approve','publish','return') then
+  if p_decision is null or p_decision not in ('approve','publish','return') then
     raise exception 'Decision must be approve, publish or return';
   end if;
   select status into v_status from public.learning_content where id = p_content_id for update;
@@ -253,7 +253,7 @@ begin
   join public.learning_content c on c.id = a.content_id
   join public.learning_content_answer_keys k on k.content_id = c.id
   where c.status = 'published' and c.content_type = 'mcq' and c.class_id = v_class_id;
-  if v_count <> cardinality(p_content_ids) or v_subject_count <> 1 or v_term_count <> 1 then
+  if coalesce(v_count,0) <> cardinality(p_content_ids) or coalesce(v_subject_count,0) <> 1 or coalesce(v_term_count,0) <> 1 then
     raise exception 'Questions must all be published for your class, subject and term';
   end if;
   insert into public.practice_attempts(student_user_id,class_id,subject_id,term_id,question_count,score,answers)
