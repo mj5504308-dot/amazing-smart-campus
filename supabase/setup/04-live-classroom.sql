@@ -110,7 +110,7 @@ begin
     raise exception 'Administrator permission required';
   end if;
 
-  if p_decision not in ('approve','reject','cancel') then
+  if p_decision is null or p_decision not in ('approve','reject','cancel') then
     raise exception 'Decision must be approve, reject or cancel';
   end if;
 
