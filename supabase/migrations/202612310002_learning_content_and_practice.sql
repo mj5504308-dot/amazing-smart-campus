@@ -40,7 +40,7 @@ create table if not exists public.learning_content_answer_keys (
 );
 alter table public.learning_content_answer_keys enable row level security;
 revoke all on public.learning_content_answer_keys from anon;
-grant select, insert, update on public.learning_content_answer_keys to authenticated;
+revoke all on public.learning_content_answer_keys from authenticated;
 create policy "teachers manage answer keys for own content"
 on public.learning_content_answer_keys for all to authenticated
 using (
@@ -65,7 +65,8 @@ create index if not exists learning_content_teacher_status_idx
 
 alter table public.learning_content enable row level security;
 revoke all on public.learning_content from anon;
-grant select, insert, update on public.learning_content to authenticated;
+revoke insert, update, delete on public.learning_content from authenticated;
+grant select on public.learning_content to authenticated;
 
 drop policy if exists "teacher reads own learning content" on public.learning_content;
 create policy "teacher reads own learning content"
@@ -220,7 +221,8 @@ begin
   end if;
   if p_content_ids is null or p_answers is null
      or cardinality(p_content_ids) < 1 or cardinality(p_content_ids) > 100
-     or cardinality(p_content_ids) <> cardinality(p_answers) then
+     or cardinality(p_content_ids) <> cardinality(p_answers)
+     or cardinality(p_content_ids) <> (select count(distinct x) from unnest(p_content_ids) as ids(x)) then
     raise exception 'Invalid practice submission';
   end if;
   select s.id,s.class_id into v_student_id,v_class_id
@@ -228,7 +230,7 @@ begin
   join public.students s on s.id = sa.student_id
   where sa.user_id = auth.uid() and s.is_active = true;
   if v_student_id is null then raise exception 'Student class link is not configured'; end if;
-  if exists(select 1 from unnest(p_answers) a where a < 0 or a > 3) then
+  if exists(select 1 from unnest(p_answers) as answer(value) where value is null or value < 0 or value > 3) then
     raise exception 'Invalid answer selection';
   end if;
   select count(*),count(distinct c.subject_id),count(distinct c.term_id),
@@ -290,7 +292,10 @@ begin
     returning id into v_id;
   elsif p_content_type='mcq' then
     if p_answer_index is null or p_answer_index not between 0 and 3
-       or jsonb_typeof(p_options)<>'array' or jsonb_array_length(p_options)<>4 then
+       or jsonb_typeof(p_options)<>'array' or jsonb_array_length(p_options)<>4
+       or p_question is null or length(trim(p_question)) not between 1 and 1000
+       or exists(select 1 from jsonb_array_elements_text(p_options) as opt(value)
+          where length(trim(value)) not between 1 and 300) then
       raise exception 'A question needs four options and one correct answer';
     end if;
     insert into public.learning_content(class_id,subject_id,term_id,content_type,title,topic,question_data,status,teacher_user_id)
