@@ -64,6 +64,14 @@ Deno.serve(async (req) => {
   );
   if (quotaError) return reply(503, { error: "The daily usage limit could not be checked. Please try later." });
   if (!allowed) return reply(429, { error: "You have reached today's 10-question limit. Please try again tomorrow." });
+  const utcDate = new Date().toISOString().slice(0, 10);
+  const { data: usage } = await adminClient
+    .from("ai_tutor_daily_usage")
+    .select("request_count")
+    .eq("user_id", user.id)
+    .eq("usage_date", utcDate)
+    .maybeSingle();
+  const remainingToday = Math.max(0, 10 - Number(usage?.request_count ?? 10));
 
   const systemInstructions = [
     "You are the school learning tutor for primary and secondary students.",
@@ -100,7 +108,7 @@ Deno.serve(async (req) => {
       .map((part: { text?: string }) => part.text ?? "")
       .join("\n").trim();
     if (!answer) return reply(502, { error: "The tutor could not prepare an answer. Please try again." });
-    return reply(200, { answer, remainingToday: Math.max(0, 9) });
+    return reply(200, { answer, remainingToday });
   } catch {
     return reply(504, { error: "The tutor took too long to respond. Please try again." });
   }
