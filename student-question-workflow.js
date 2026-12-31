@@ -99,6 +99,7 @@
         await loadStudentHistory();
       });
     }
+    $("openStudentQuestionForm")?.addEventListener("click",()=>{const form=$("studentQuestionForm");if(form){form.classList.toggle("hidden");if(!form.classList.contains("hidden"))$("studentQuestionText")?.focus();}});
     $("refreshStudentQuestionHistory")?.addEventListener("click",loadStudentHistory);
     $("refreshTeacherQuestionQueue")?.addEventListener("click",loadTeacherQueue);
     $("refreshAdminStudentQuestionQueue")?.addEventListener("click",loadAdminQueue);
