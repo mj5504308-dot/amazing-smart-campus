@@ -203,7 +203,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   v_student_id uuid;
   v_class_id uuid;
@@ -259,7 +259,7 @@ begin
   return jsonb_build_object('attempt_id',v_attempt_id,'score',v_score,
     'question_count',v_count,'feedback',v_feedback);
 end;
-$;
+$$;
 revoke all on function public.submit_learning_practice(uuid[],integer[]) from public, anon;
 grant execute on function public.submit_learning_practice(uuid[],integer[]) to authenticated;
 
@@ -275,7 +275,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare v_id uuid;
 begin
   if auth.uid() is null or public.current_user_role() <> 'teacher' then
@@ -312,7 +312,7 @@ begin
     jsonb_build_object('content_type',p_content_type,'class_id',p_class_id,'subject_id',p_subject_id));
   return v_id;
 end;
-$;
+$$;
 revoke all on function public.submit_teacher_learning_content(uuid,uuid,uuid,text,text,text,text,text,jsonb,integer,text) from public, anon;
 grant execute on function public.submit_teacher_learning_content(uuid,uuid,uuid,text,text,text,text,text,jsonb,integer,text) to authenticated;
 
@@ -322,7 +322,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare v_class_ids uuid[];
 begin
   if auth.uid() is null or public.current_user_role() not in ('student','parent') then
@@ -352,7 +352,7 @@ begin
     where c.status='published' and c.class_id=any(v_class_ids)
   ),'[]'::jsonb);
 end;
-$;
+$$;
 revoke all on function public.get_published_learning_content() from public, anon;
 grant execute on function public.get_published_learning_content() to authenticated;
 
