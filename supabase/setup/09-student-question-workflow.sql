@@ -117,7 +117,7 @@ begin
   select role into v_role from public.profiles
   where id = auth.uid() and is_active = true;
 
-  if v_role not in ('teacher','admin') then
+  if coalesce(v_role,'') not in ('teacher','admin') then
     raise exception 'Teacher or administrator permission required';
   end if;
 
@@ -179,7 +179,7 @@ begin
 
   select role into v_role from public.profiles
   where id=auth.uid() and is_active=true;
-  if v_role not in ('teacher','admin') then
+  if coalesce(v_role,'') not in ('teacher','admin') then
     raise exception 'Teacher or administrator permission required';
   end if;
 
