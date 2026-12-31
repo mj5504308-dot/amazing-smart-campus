@@ -24,8 +24,8 @@ create table if not exists public.learning_content (
     or
     (content_type = 'mcq' and body is null and jsonb_typeof(question_data) = 'object'
       and length(coalesce(question_data->>'question','')) between 1 and 1000
-      and jsonb_typeof(question_data->'options') = 'array'
-      and jsonb_array_length(question_data->'options') = 4
+      and coalesce(jsonb_typeof(question_data->'options'),'') = 'array'
+      and coalesce(jsonb_array_length(question_data->'options'),0) = 4
       and not (question_data ? 'answer'))
   )
 );
@@ -183,22 +183,12 @@ create table if not exists public.practice_attempts (
 );
 alter table public.practice_attempts enable row level security;
 revoke all on public.practice_attempts from anon;
-grant select, insert on public.practice_attempts to authenticated;
+grant select on public.practice_attempts to authenticated;
 
 create policy "students read own practice attempts"
 on public.practice_attempts for select to authenticated
 using (student_user_id = auth.uid() and public.current_user_role() = 'student');
-create policy "students create own practice attempts"
-on public.practice_attempts for insert to authenticated
-with check (
-  student_user_id = auth.uid()
-  and public.current_user_role() = 'student'
-  and exists (
-    select 1 from public.student_accounts sa
-    join public.students s on s.id = sa.student_id
-    where sa.user_id = auth.uid() and s.class_id = practice_attempts.class_id
-  )
-);
+-- Inserts are performed only by the secure grading function; students cannot forge scores.
 create policy "admins read practice attempts"
 on public.practice_attempts for select to authenticated
 using (public.is_school_admin());
